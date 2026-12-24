@@ -1,0 +1,66 @@
+language: rust
+branches:
+  only:
+    - master
+    - /^v[0-9]/  # tag
+cache: cargo
+
+stages:
+  - pr-check-fix
+  - test
+  - doc-bench-deploy
+
+# test stage
+rust:
+  - 1.33.0  # pinned stable Rust release
+  - stable
+  #- beta
+  #- nightly
+os:
+  - linux
+  - osx
+script:
+  - cargo build --release --verbose --all
+  - cargo test --release --verbose --all
+
+jobs:
+  include:
+    - stage: pr-check-fix
+      rust: stable
+      os: linux
+      script: ./ci/pr-check-fix.sh
+
+    - stage: doc-bench-deploy
+      rust: stable
+      os: linux
+
+      # gnuplot for Criterion HTML Report
+      addons:
+        apt:
+          packages:
+            - gnuplot-nox
+
+      script:
+        - cargo doc
+        - cargo bench --all
+        ## Move criterion's HTML report into doc/ dir in order to be uploaded in github.io
+        - rm -rf target/doc/criterion && mv target/criterion target/doc/
+
+      deploy:
+        # GitHub Pages
+        - provider: pages
+          skip_cleanup: true
+          github_token: "$GITHUB_TOKEN"
+          local_dir: target/doc
+          on:
+            branch: master
+        # crates.io
+        - provider: cargo
+          token:
+            secure: T1PLtSay+QeZphz3UjOn1Pn7q0ojNbPMpzxsKimj0ZFtHe09w4mQYASB1hMr55hb7NvTme/cpPxU5KRj2DFs/UpdqoWqgAyuL6NVPTPnJglE9ZXTXPjGXbr3tiH9b24/xQw3Z3j01bzyW1VRHLRQJXzyDk9ykaN/GIm8hxH15wyVT9x5AqqQ6eT83d1LgkgQFkIAcvMaSJ/+MOYKrOeRL3olIH/zLqvkPJVs7zZm1U0Z1aqMJFwDuOlLpV4Tc9485+Gk0gOz04AuBDWOaQcAy4WICKhIK/d6jI2oYptPrkKZmTwGydtOMDdWpOR4TocrdldPdEe8CothZH6k1i52Q4rl0aU2TgVGJRL+qMy0sAlBkRvvtasC9viJg2UFjL6m5Kdbor9xadj8VpSZtq89TTIMHB8WHQJvJwrOlJZk4w8UYhGV5c5EOYrRii00o4VFy2k7bzMWV55SKJXPdDvcVYLBrbTFbXAJtLDQPZWr+w0YfTMP7oxTRR9FzscVDjvR7sszYI8epfpukjmOX32XDXmz0Y2h43Gux+rRqg7eIdjxQR4pgP5wDdxQsf7UZeUwQPPbTPuCwEgf0WJ1uGVgQ0aa0ka8YI2QClor+20io+ZnPdfIX25X9Ggl/Qj4w2/wAan2T7mhMLu3KAkomP0LUDZ+vhRcZbcpgDzU182etMQ=
+          on:
+            tags: true
+
+env:
+  global:
+    secure: R96BQcuzhTALH8I0HeP6ZhIsCpAc6X4vr9jmM7euIq7s0ztueZqx2Gorycpi9zfFsLPWvDOU3HNEiL7TRROsPWouOEfS+Sn52KISmYRSamv+wwoIe3c/SBxxLXFudWjxI9qGnXbsIZCWObQvvMGQ7a5yi+uRyrqn45Jgj0oXCvhLowo09CDz56PBud967J2BkU3JF+FV82QYFn/82fu5WfDRSxX3Br2owGyU0DyZ4KZTJ+JFmiVSehpOkzVY0sxCtFvGVNFLJEH0xvj5ARWiRofLz1riJYM4yG9q4XBYxUgeJRLJ8OKnusxySncRi1+GFppusX7EScjMRiHVLM3X0s5roalVC7vToYhaWHv2WH//R60nH5txsQtFZirkbAbZuPqTgsT/KPn1xNMNj7dhaD/T3xCOUXn0nAy61ufVlOUFfkPnAhbU4vm3Pjs5xGCpaOQAgr/qnaAR1BcHRarMjwzI1VCqOVjP3M9yYNR/fo6Zfm/ExhOTLSYxiN4XzrEQO3vvcjc1x/ex1V1n2Th4qwV6tvU7GMcyoDHqFxgVI5NW0hUmuDEpgS1dIvaTgrhUq2Mt9vz+BX5P7VbxyJ9Cmervf2BjKbzUVNNvYnswzU/N5GMX8FWe33jf9RyOMRkHlvEiw1ssC+BM+E+CJoX4vZ/AE3ek3C/sA2RaGiA2TOE=

@@ -1,0 +1,16 @@
+[package]
+name = "harper-wasi-scan"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "harper-wasi-scan"
+path = "src/main.rs"
+
+[dependencies]
+harper-core = { git = "https://github.com/Automattic/harper", rev = "4550b4729f43b331cd24b0ec60d487e739a3b35e", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[patch.crates-io]
+fid-rs = { path = "vendor/fid-rs" }
